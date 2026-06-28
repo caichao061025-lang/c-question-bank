@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}错题本{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <h1>📒 错题本</h1>
+    <p>收录需要重点复习的题目</p>
+</div>
+
+<div class="notebook-layout">
+    <aside class="browse-sidebar">
+        <h3>分类筛选</h3>
+        <a href="{{ url_for('notebook') }}"
+           class="filter-item {% if not current_category %}active{% endif %}">
+            全部
+        </a>
+        {% for cat in categories %}
+        <a href="{{ url_for('notebook', category=cat.category) }}"
+           class="filter-item {% if current_category == cat.category %}active{% endif %}">
+            {{ cat.category }} <span class="cat-count">{{ cat.cnt }}</span>
+        </a>
+        {% endfor %}
+    </aside>
+
+    <main class="browse-main">
+        {% if items %}
+        <table class="question-table">
+            <thead>
+                <tr>
+                    <th width="60">ID</th>
+                    <th>标题</th>
+                    <th width="100">分类</th>
+                    <th width="60">类型</th>
+                    <th width="120">加入时间</th>
+                    <th width="80">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-muted">{{ item.id }}</td>
+                    <td>
+                        <a href="{{ url_for('question_detail', qid=item.id, ref='notebook') }}" class="question-link">
+                            {{ item.title[:60] }}
+                        </a>
+                    </td>
+                    <td><span class="badge badge-cat">{{ item.category }}</span></td>
+                    <td>
+                        {% if item.question_type == 'single_choice' %}
+                        <span class="badge badge-choice">选择</span>
+                        {% else %}
+                        <span class="badge badge-prog">编程</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ item.nb_created[:16] if item.nb_created else '' }}</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger"
+                                onclick="removeNB({{ item.nb_id }})">移除</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <p>📭 错题本为空</p>
+            <p>在题目详情页或考试结果页将题目加入错题本</p>
+            <a href="{{ url_for('browse') }}" class="btn btn-outline">去浏览题目</a>
+        </div>
+        {% endif %}
+    </main>
+</div>
+
+<script>
+function removeNB(nid) {
+    if (!confirm('确认移除？')) return;
+    postForm('{{ url_for("notebook_remove") }}', {notebook_id: nid}, r => {
+        alert(r.msg);
+        location.reload();
+    });
+}
+</script>
+
+{% endblock %}

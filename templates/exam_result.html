@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}考试成绩 - {{ exam.title }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <h1>📊 考试成绩</h1>
+    <p>{{ exam.title }}</p>
+</div>
+
+<!-- 成绩总览 -->
+<div class="score-summary">
+    <div class="score-card score-total">
+        <div class="score-number" id="total-score">{{ scores.total_score }}</div>
+        <div class="score-label">总分 / 100</div>
+    </div>
+    <div class="score-card score-choice">
+        <div class="score-number">{{ scores.choice_score }}</div>
+        <div class="score-label">选择题 / 60</div>
+    </div>
+    <div class="score-card score-program">
+        <div class="score-number" id="program-score">{{ scores.program_score }}</div>
+        <div class="score-label">编程题 / 40</div>
+    </div>
+</div>
+
+<div class="score-grade">
+    {% set pct = scores.total_score %}
+    {% if pct >= 90 %}🏆 优秀！
+    {% elif pct >= 80 %}👍 良好
+    {% elif pct >= 70 %}📚 中等
+    {% elif pct >= 60 %}📖 及格
+    {% else %}💪 继续努力！{% endif %}
+</div>
+
+<!-- 选择题结果 -->
+<div class="exam-section">
+    <h2>一、选择题批改结果</h2>
+    <table class="result-table">
+        <thead>
+            <tr>
+                <th width="40">#</th>
+                <th>题目</th>
+                <th width="80">你的答案</th>
+                <th width="80">正确答案</th>
+                <th width="60">结果</th>
+                <th width="60">错题本</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in choice_results %}
+            <tr class="{% if r.is_correct %}row-correct{% else %}row-wrong{% endif %}">
+                <td>{{ loop.index }}</td>
+                <td>
+                    <a href="{{ url_for('question_detail', qid=r.id, ref='exam', exam_id=exam.id) }}">{{ r.title[:50] }}</a>
+                    {% if r.explanation %}
+                    <div class="result-explanation">{{ r.explanation[:100] }}</div>
+                    {% endif %}
+                </td>
+                <td><strong>{{ r.user_answer or '未答' }}</strong></td>
+                <td><span class="correct-ans">{{ r.correct_answer }}</span></td>
+                <td>
+                    {% if r.is_correct %}
+                    <span class="result-tag correct">✅ 正确</span>
+                    {% else %}
+                    <span class="result-tag wrong">❌ 错误</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not r.is_correct %}
+                    <input type="checkbox" class="nb-check" value="{{ r.id }}" checked>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- 编程题结果 -->
+<div class="exam-section">
+    <h2>二、编程题自评结果</h2>
+    {% for r in program_results %}
+    <div class="prog-result-card" id="prog-card-{{ r.id }}">
+        <h3>{{ loop.index }}. {{ r.title[:60] }}</h3>
+        <span class="badge badge-prog" id="prog-total-{{ r.id }}">自评得分: {{ r.total }}/10</span>
+
+        <div class="prog-compare">
+            <div class="prog-col">
+                <h4>📝 你的代码</h4>
+                <pre class="code-block"><code>{{ r.user_code or '(未作答)' }}</code></pre>
+            </div>
+            <div class="prog-col">
+                <h4>✅ 参考答案</h4>
+                <pre class="code-block"><code>{{ r.reference_code }}</code></pre>
+            </div>
+        </div>
+
+        <div class="self-grade-detail">
+            <label>功能正确:
+                <input type="number" name="self_func_{{ r.id }}" min="0" max="6" value="{{ r.self_func }}" class="grade-input" onchange="updateProgramScore()">
+                /6
+            </label>
+            <label>代码规范:
+                <input type="number" name="self_style_{{ r.id }}" min="0" max="2" value="{{ r.self_style }}" class="grade-input" onchange="updateProgramScore()">
+                /2
+            </label>
+            <label>输入输出格式:
+                <input type="number" name="self_io_{{ r.id }}" min="0" max="2" value="{{ r.self_io }}" class="grade-input" onchange="updateProgramScore()">
+                /2
+            </label>
+            <span style="margin-left: auto; font-weight: 600;" id="prog-item-total-{{ r.id }}">小计: {{ r.total }}</span>
+        </div>
+    </div>
+    {% endfor %}
+    <div style="text-align: center; margin-top: 12px;">
+        <button class="btn btn-primary" onclick="saveProgramScores()">💾 保存编程题评分</button>
+    </div>
+</div>
+
+<!-- 错题操作 -->
+<div class="exam-actions">
+    <button class="btn btn-primary" onclick="batchAddNotebook()">
+        📒 将错题加入错题本
+    </button>
+    <a href="{{ url_for('exam_index') }}" class="btn btn-outline">再考一次</a>
+    <a href="{{ url_for('index') }}" class="btn btn-outline">返回首页</a>
+</div>
+
+<script>
+function updateProgramScore() {
+    let progTotal = 0;
+    {% for r in program_results %}
+    (function() {
+        let func = parseInt(document.querySelector('[name="self_func_{{ r.id }}"]')?.value || 0);
+        let style = parseInt(document.querySelector('[name="self_style_{{ r.id }}"]')?.value || 0);
+        let io = parseInt(document.querySelector('[name="self_io_{{ r.id }}"]')?.value || 0);
+        let subtotal = func + style + io;
+        let badge = document.getElementById('prog-total-{{ r.id }}');
+        if (badge) badge.textContent = '自评得分: ' + subtotal + '/10';
+        let itemTotal = document.getElementById('prog-item-total-{{ r.id }}');
+        if (itemTotal) itemTotal.textContent = '小计: ' + subtotal;
+        progTotal += subtotal;
+    })();
+    {% endfor %}
+    document.getElementById('program-score').textContent = progTotal;
+    document.getElementById('total-score').textContent = {{ scores.choice_score }} + progTotal;
+}
+
+function saveProgramScores() {
+    let data = new URLSearchParams();
+    {% for r in program_results %}
+    data.append('self_func_{{ r.id }}', document.querySelector('[name="self_func_{{ r.id }}"]')?.value || '0');
+    data.append('self_style_{{ r.id }}', document.querySelector('[name="self_style_{{ r.id }}"]')?.value || '0');
+    data.append('self_io_{{ r.id }}', document.querySelector('[name="self_io_{{ r.id }}"]')?.value || '0');
+    {% endfor %}
+    fetch('{{ url_for("exam_update_score", exam_id=exam.id) }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: data
+    }).then(r => r.json()).then(r => {
+        if (r.status === 'ok') alert('评分已保存！总分: ' + r.total_score);
+        else alert('保存失败');
+    });
+}
+
+function batchAddNotebook() {
+    const checks = document.querySelectorAll('.nb-check:checked');
+    const ids = Array.from(checks).map(c => c.value).join(',');
+    if (!ids) { alert('请先勾选题目'); return; }
+    postForm('{{ url_for("notebook_batch_add") }}', {ids: ids}, r => {
+        alert(r.msg);
+        if (r.status === 'ok') document.querySelectorAll('.nb-check:checked').forEach(c => c.checked = false);
+    });
+}
+</script>
+
+{% endblock %}

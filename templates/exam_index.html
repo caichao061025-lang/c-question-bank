@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}模拟考试{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <h1>🎯 模拟考试</h1>
+    <p>根据 C 语言期末考试出题比例，随机生成 30 道选择题 + 4 道编程题</p>
+</div>
+
+<div class="exam-init">
+    <div class="exam-info-card">
+        <h3>📋 考试说明</h3>
+        <ul>
+            <li><strong>选择题 30 道</strong>（每题 2 分，共 60 分）— 自动批改</li>
+            <li><strong>编程题 4 道</strong>（每题 10 分，共 40 分）— 自评对照</li>
+            <li>选择题覆盖各章节按比例随机抽取</li>
+            <li>编程题从算法、数组、函数、指针等核心分类抽取</li>
+            <li>满分 100 分</li>
+        </ul>
+
+        <form action="{{ url_for('exam_generate') }}" method="POST">
+            <button type="submit" class="btn btn-primary btn-large">
+                🚀 生成模拟卷
+            </button>
+        </form>
+    </div>
+
+    {% if history %}
+    <div class="exam-history">
+        <h3>📜 历史考试记录</h3>
+        <table class="question-table">
+            <thead>
+                <tr>
+                    <th>标题</th>
+                    <th>选择题</th>
+                    <th>编程题</th>
+                    <th>总分</th>
+                    <th>时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td>{{ h.title }}</td>
+                    <td>{{ h.choice_score }} / 60</td>
+                    <td>{{ h.program_score }} / 40</td>
+                    <td><strong>{{ h.total_score }} / 100</strong></td>
+                    <td class="text-muted">{{ h.created_at[:16] }}</td>
+                    <td>
+                        <a href="{{ url_for('exam_result', exam_id=h.id) }}" class="btn btn-sm btn-outline">查看</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

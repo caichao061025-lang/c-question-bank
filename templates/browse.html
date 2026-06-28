@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}题库浏览{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="header-row">
+        <h1>📂 题库浏览 <span class="total-badge">{{ total }} 题</span></h1>
+    </div>
+</div>
+
+<div class="browse-layout">
+    <aside class="browse-sidebar">
+        <h3>分类筛选</h3>
+        <a href="{{ url_for('browse', type=current_type, difficulty=current_difficulty) }}"
+           class="filter-item {% if not current_category %}active{% endif %}">
+            全部 ({{ total }})
+        </a>
+        {% for cat in categories %}
+        <a href="{{ url_for('browse', category=cat.category, type=current_type, difficulty=current_difficulty) }}"
+           class="filter-item {% if current_category == cat.category %}active{% endif %}">
+            {{ cat.category }} <span class="cat-count">{{ cat.cnt }}</span>
+        </a>
+        {% endfor %}
+
+        <h3 style="margin-top: 20px;">题目类型</h3>
+        <a href="{{ url_for('browse', category=current_category, difficulty=current_difficulty) }}"
+           class="filter-item {% if not current_type %}active{% endif %}">全部</a>
+        <a href="{{ url_for('browse', category=current_category, type='single_choice', difficulty=current_difficulty) }}"
+           class="filter-item {% if current_type == 'single_choice' %}active{% endif %}">选择题</a>
+        <a href="{{ url_for('browse', category=current_category, type='short_answer', difficulty=current_difficulty) }}"
+           class="filter-item {% if current_type == 'short_answer' %}active{% endif %}">编程题</a>
+
+        <h3 style="margin-top: 20px;">难度</h3>
+        <a href="{{ url_for('browse', category=current_category, type=current_type) }}"
+           class="filter-item {% if not current_difficulty %}active{% endif %}">全部</a>
+        <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty='easy') }}"
+           class="filter-item {% if current_difficulty == 'easy' %}active{% endif %}">🟢 简单</a>
+        <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty='medium') }}"
+           class="filter-item {% if current_difficulty == 'medium' %}active{% endif %}">🟡 中等</a>
+        <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty='hard') }}"
+           class="filter-item {% if current_difficulty == 'hard' %}active{% endif %}">🔴 困难</a>
+    </aside>
+
+    <main class="browse-main">
+        {% if questions %}
+        <table class="question-table">
+            <thead>
+                <tr>
+                    <th width="50">{% if current_type or current_category or current_difficulty %}序号{% else %}#{% endif %}</th>
+                    <th>标题</th>
+                    <th width="100">分类</th>
+                    <th width="60">类型</th>
+                    <th width="60">难度</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for q in questions %}
+                <tr class="clickable-row" onclick="window.location.href='{{ url_for('question_detail', qid=q.id, category=current_category, type=current_type, difficulty=current_difficulty) }}'">
+                    <td class="text-muted">{% if current_type or current_category or current_difficulty %}{{ (page-1)*20 + loop.index }}{% else %}{{ q.id }}{% endif %}</td>
+                    <td><span class="question-link">{{ q.title[:60] }}</span></td>
+                    <td><span class="badge badge-cat">{{ q.category }}</span></td>
+                    <td>
+                        {% if q.question_type == 'single_choice' %}
+                        <span class="badge badge-choice">选择</span>
+                        {% else %}
+                        <span class="badge badge-prog">编程</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ q.difficulty }}">
+                            {% if q.difficulty == 'easy' %}简单
+                            {% elif q.difficulty == 'medium' %}中等
+                            {% else %}困难{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            {% if page != 1 %}
+            <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty=current_difficulty, page=1) }}" class="btn btn-outline nav-btn">⏮ 首页</a>
+            {% endif %}
+            {% if page > 1 %}
+            <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty=current_difficulty, page=page-1) }}">上一页({{ page-1 }})</a>
+            {% endif %}
+            <span>第 {{ page }} / {{ total_pages }} 页</span>
+            {% if page < total_pages %}
+            <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty=current_difficulty, page=page+1) }}">下一页({{ page+1 }})</a>
+            {% endif %}
+            {% if page != total_pages %}
+            <a href="{{ url_for('browse', category=current_category, type=current_type, difficulty=current_difficulty, page=total_pages) }}" class="btn btn-outline nav-btn">末页 ⏭</a>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <p>😕 没有符合条件的题目</p>
+            <a href="{{ url_for('browse') }}" class="btn btn-outline">清除筛选</a>
+        </div>
+        {% endif %}
+    </main>
+</div>
+
+{% endblock %}

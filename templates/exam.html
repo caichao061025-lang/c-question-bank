@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block content %}
+
+<div class="exam-header">
+    <h1>📝 {{ exam.title }}</h1>
+    <div class="exam-info-bar">
+        <span>选择题 30 道（60分）</span>
+        <span style="margin: 0 20px;">|</span>
+        <span>编程题 4 道（40分）</span>
+        <span style="margin: 0 20px;">|</span>
+        <span>满分 100 分</span>
+    </div>
+</div>
+
+<div class="exam-sticky-bar" id="exam-sticky">
+    <span>选择题: <strong id="choice-done">0</strong>/30</span>
+    <span>编程题: <strong id="prog-done">0</strong>/4</span>
+    <div style="flex:1"></div>
+    <a href="#choice-section" class="btn btn-sm btn-outline">选择题</a>
+    <a href="#program-section" class="btn btn-sm btn-outline">编程题</a>
+    <button type="submit" form="exam-form" class="btn btn-primary" onclick="return confirm('确认提交试卷？')">
+        ✅ 提交
+    </button>
+</div>
+
+<form method="POST" action="{{ url_for('exam_submit', exam_id=exam.id) }}" id="exam-form">
+    <!-- ===== 选择题 ===== -->
+    <div class="exam-section" id="choice-section">
+        <h2>一、单选题（共 30 题，每题 2 分，共 60 分）</h2>
+
+        {% for item in choice_questions %}
+        <div class="exam-choice-item" id="choice-{{ item.q.id }}">
+            <div class="choice-header">
+                <span class="choice-num">{{ loop.index }}.</span>
+                <span class="choice-title">{{ item.q.title[:80] }}</span>
+                <span class="badge badge-cat">{{ item.q.category }}</span>
+            </div>
+
+            {% if item.q.question_text %}
+            <pre class="choice-text">{{ item.q.question_text[:200] }}</pre>
+            {% endif %}
+
+            <div class="choice-options">
+                {% for opt in item.options %}
+                <label class="choice-option" onclick="markChoice({{ item.q.id }})">
+                    <input type="radio" name="choice_{{ item.q.id }}" value="{{ opt.option_label }}" onchange="updateProgress()">
+                    <span class="option-marker">{{ opt.option_label }}</span>
+                    <span class="option-content">{{ opt.option_text }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ===== 编程题 ===== -->
+    <div class="exam-section" id="program-section">
+        <h2>二、编程题（共 4 题，每题 10 分，共 40 分）</h2>
+        <p class="text-muted" style="margin-bottom: 20px;">
+            💡 输入你的 C 代码。提交后在结果页自评打分。
+        </p>
+
+        {% for q in program_questions %}
+        <div class="exam-prog-item" id="program-{{ q.id }}">
+            <div class="choice-header">
+                <span class="choice-num">{{ loop.index }}.</span>
+                <span>{{ q.title[:80] }}</span>
+                <span class="badge badge-cat">{{ q.category }}</span>
+            </div>
+
+            {% if q.question_text %}
+            <pre class="choice-text">{{ q.question_text }}</pre>
+            {% endif %}
+
+            <textarea name="program_{{ q.id }}" class="code-editor"
+                      placeholder="在这里输入你的 C 代码...&#10;#include <stdio.h>&#10;int main() {&#10;    // 你的代码&#10;    return 0;&#10;}"
+                      rows="10" oninput="updateProgress()"></textarea>
+            <!-- 隐藏默认自评字段（提交后在结果页可调） -->
+            <input type="hidden" name="self_func_{{ q.id }}" value="0">
+            <input type="hidden" name="self_style_{{ q.id }}" value="0">
+            <input type="hidden" name="self_io_{{ q.id }}" value="0">
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="exam-submit-bar">
+        <button type="submit" class="btn btn-primary btn-large" onclick="return confirm('确认提交试卷？提交后不可修改。')">
+            ✅ 提交试卷
+        </button>
+    </div>
+</form>
+
+<script>
+// 进度统计
+function updateProgress() {
+    let choiceDone = document.querySelectorAll('input[type="radio"]:checked').length;
+    let progDone = 0;
+    document.querySelectorAll('.code-editor').forEach(function(ta) {
+        if (ta.value.trim().length > 10) progDone++;
+    });
+    document.getElementById('choice-done').textContent = choiceDone;
+    document.getElementById('prog-done').textContent = progDone;
+}
+
+// 滚动时吸顶
+window.addEventListener('scroll', function() {
+    var bar = document.getElementById('exam-sticky');
+    var header = document.querySelector('.exam-header');
+    if (header) {
+        bar.classList.toggle('sticky-visible', window.scrollY > header.offsetHeight);
+    }
+});
+
+updateProgress();
+</script>
+
+<style>
+.exam-sticky-bar {
+    position: sticky; top: 56px; z-index: 90;
+    background: #1e293b; color: white;
+    padding: 10px 20px; border-radius: 0 0 8px 8px;
+    display: flex; align-items: center; gap: 20px;
+    font-size: 14px; margin-bottom: 20px;
+    transition: box-shadow 0.3s;
+}
+.sticky-visible { box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.exam-sticky-bar strong { color: #60a5fa; font-size: 16px; }
+</style>
+{% endblock %}

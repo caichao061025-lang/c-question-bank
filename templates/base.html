@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}C语言题库{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="{{ url_for('index') }}">📘 C语言题库</a>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">首页</a>
+            <a href="{{ url_for('browse') }}">题库浏览</a>
+            <a href="{{ url_for('exam_index') }}">模拟考试</a>
+            <a href="{{ url_for('notebook') }}">📒 错题本
+                {% if notebook_count > 0 %}<sup>{{ notebook_count }}</sup>{% endif %}
+            </a>
+        </div>
+        <div class="nav-stats">
+            <span>题库 {{ total_questions }} 题</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+    // 全局 AJAX 工具
+    function postForm(url, data, callback) {
+        fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: new URLSearchParams(data)
+        }).then(r => r.json()).then(callback).catch(e => alert('请求失败: ' + e));
+    }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ q.title[:30] }} - 题目详情{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    {% if ref == 'exam' %}
+    <a href="{{ url_for('exam_result', exam_id=exam_id) }}" class="back-link">← 返回考试结果</a>
+    {% elif ref == 'notebook' %}
+    <a href="{{ url_for('notebook') }}" class="back-link">← 返回错题本</a>
+    {% else %}
+    <a href="{{ url_for('browse', category=filter_category, type=filter_type, difficulty=filter_difficulty) }}" class="back-link">← 返回题库</a>
+    {% endif %}
+    {% if filter_type or filter_category or filter_difficulty %}
+    <div class="filter-bar">
+        筛选条件：
+        {% if filter_category %}<span class="badge badge-cat">{{ filter_category }}</span>{% endif %}
+        {% if filter_type %}
+            {% if filter_type == 'single_choice' %}<span class="badge badge-choice">选择题</span>
+            {% elif filter_type == 'short_answer' %}<span class="badge badge-prog">编程题</span>
+            {% else %}<span class="badge">{{ filter_type }}</span>{% endif %}
+        {% endif %}
+        {% if filter_difficulty %}<span class="badge badge-{{ filter_difficulty }}">{{ filter_difficulty }}</span>{% endif %}
+        <span class="text-muted" style="font-size: 13px;">共 {{ filter_count }} 题</span>
+    </div>
+    {% endif %}
+    <div class="header-row">
+        <h1>题目详情
+            {% if filter_type or filter_category or filter_difficulty %}
+            <span class="filter-pos-badge">第 {{ filter_pos }}/{{ filter_count }} 题</span>
+            {% else %}
+            #{{ q.id }}
+            {% endif %}
+        </h1>
+        <div class="question-nav">
+            {% if prev_id %}
+            <a href="{{ url_for('question_detail', qid=prev_id, category=filter_category, type=filter_type, difficulty=filter_difficulty, ref=ref, exam_id=exam_id) }}" class="btn btn-outline nav-btn">← 上一题</a>
+            {% endif %}
+            {% if next_id %}
+            <a href="{{ url_for('question_detail', qid=next_id, category=filter_category, type=filter_type, difficulty=filter_difficulty, ref=ref, exam_id=exam_id) }}" class="btn btn-outline nav-btn">下一题 →</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="question-detail">
+
+    <div class="q-meta">
+        <span class="badge badge-cat">{{ q.category }}</span>
+        <span class="badge badge-{{ q.difficulty }}">
+            {% if q.difficulty == 'easy' %}🟢 简单
+            {% elif q.difficulty == 'medium' %}🟡 中等
+            {% else %}🔴 困难{% endif %}
+        </span>
+        <span class="badge badge-choice">
+            {% if q.question_type == 'single_choice' %}选择题
+            {% else %}编程题{% endif %}
+        </span>
+        {% if q.tags %}
+        <span class="text-muted">标签: {{ q.tags }}</span>
+        {% endif %}
+    </div>
+
+    <div class="q-title">{{ q.title }}</div>
+
+    <div class="q-body">
+        <pre>{{ q.question_text }}</pre>
+    </div>
+
+    {% if q.code_snippet %}
+    <div class="q-code-section">
+        <h3>📝 参考代码</h3>
+        <pre class="code-block"><code>{{ q.code_snippet }}</code></pre>
+    </div>
+    {% endif %}
+
+    {% if options %}
+    <div class="q-options">
+        <h3>选项</h3>
+        {% for opt in options %}
+        <div class="option-item {% if q.answer.strip().upper() == opt.option_label.strip().upper() %}option-correct{% endif %}">
+            <span class="option-label">{{ opt.option_label }}.</span>
+            <span class="option-text">{{ opt.option_text }}</span>
+            {% if q.answer.strip().upper() == opt.option_label.strip().upper() %}
+            <span class="correct-tag">✅ 正确答案</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if q.question_type != 'short_answer' or q.code_snippet[:100] != q.answer[:100] %}
+    <div class="q-answer-section">
+        <h3>💡 答案</h3>
+        {% if q.question_type == 'single_choice' %}
+        <div class="answer-display">
+            <strong>{{ q.answer }}</strong>
+        </div>
+        {% else %}
+        <pre class="code-block"><code>{{ q.answer }}</code></pre>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if q.explanation %}
+    <div class="q-explanation">
+        <h3>📖 解析</h3>
+        <div class="explanation-content">{{ q.explanation }}</div>
+    </div>
+    {% endif %}
+
+    <div class="q-actions">
+        {% if in_notebook %}
+        <button class="btn btn-outline" onclick="removeFromNotebook({{ q.id }})" id="nb-btn">
+            📒 从错题本移除
+        </button>
+        {% else %}
+        <button class="btn btn-primary" onclick="addToNotebook({{ q.id }})" id="nb-btn">
+            📒 加入错题本
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+let inNB = {{ 'true' if in_notebook else 'false' }};
+
+function addToNotebook(qid) {
+    postForm('{{ url_for("notebook_add") }}', {question_id: qid}, r => {
+        if (r.status === 'ok') {
+            inNB = true;
+            const btn = document.getElementById('nb-btn');
+            btn.className = 'btn btn-outline';
+            btn.innerHTML = '📒 从错题本移除';
+            btn.onclick = () => removeFromNotebook(qid);
+        }
+    });
+}
+
+function removeFromNotebook(qid) {
+    fetch('/notebook/remove', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: 'notebook_id=' + qid
+    }).then(r => r.json()).then(r => {
+        if (r.status === 'ok') {
+            inNB = false;
+            const btn = document.getElementById('nb-btn');
+            btn.className = 'btn btn-primary';
+            btn.innerHTML = '📒 加入错题本';
+            btn.onclick = () => addToNotebook(qid);
+        }
+    });
+}
+</script>
+
+{% endblock %}

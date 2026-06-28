@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}C语言题库 - 首页{% endblock %}
+{% block content %}
+
+<div class="hero">
+    <h1>📘 C语言在线题库</h1>
+    <p>收录 {{ total_questions }} 道题目，覆盖 22 个知识分类，支持模拟考试、自动批改、错题管理</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.total }}</div>
+        <div class="stat-label">总题目数</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.choice }}</div>
+        <div class="stat-label">选择题</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.program }}</div>
+        <div class="stat-label">编程题</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.notebook }}</div>
+        <div class="stat-label">错题本</div>
+    </div>
+</div>
+
+<div class="home-grid">
+    <div class="home-card">
+        <h2>📂 知识分类</h2>
+        <div class="category-list">
+            {% for cat in stats.categories %}
+            <a href="{{ url_for('browse', category=cat.category) }}" class="cat-item">
+                <span class="cat-name">{{ cat.category }}</span>
+                <span class="cat-count">{{ cat.cnt }}题</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="home-card">
+        <h2>📊 难度分布</h2>
+        <div class="diff-bars">
+            {% for d in stats.diff_stats %}
+            <div class="diff-bar-item">
+                <span class="diff-label">
+                    {% if d.difficulty == 'easy' %}🟢 简单
+                    {% elif d.difficulty == 'medium' %}🟡 中等
+                    {% else %}🔴 困难{% endif %}
+                </span>
+                <div class="diff-bar-bg">
+                    <div class="diff-bar-fill diff-{{ d.difficulty }}"
+                         style="width: {{ (d.cnt / stats.total * 100)|round }}%">
+                    </div>
+                </div>
+                <span class="diff-count">{{ d.cnt }}题</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <a href="{{ url_for('exam_index') }}" class="btn btn-primary btn-large">
+                🎯 开始模拟考试
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="home-card" style="margin-top: 20px;">
+    <h2>📝 快速导航</h2>
+    <div class="quick-links">
+        <a href="{{ url_for('browse') }}" class="btn btn-outline">浏览全部题目</a>
+        <a href="{{ url_for('browse', type='single_choice') }}" class="btn btn-outline">仅看选择题</a>
+        <a href="{{ url_for('browse', type='short_answer') }}" class="btn btn-outline">仅看编程题</a>
+        <a href="{{ url_for('notebook') }}" class="btn btn-outline">查看错题本</a>
+    </div>
+</div>
+
+{% endblock %}
